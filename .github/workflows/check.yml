@@ -1,0 +1,43 @@
+# Pull-request gate: formatting, type-checking on all targets, and the test
+# suite.
+
+name: check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup
+
+      - name: moon check
+        run: moon check --target all --deny-warn
+
+      - name: moon test
+        run: moon test --target native
+
+      - name: moon info
+        run: |
+          moon info
+          git diff --exit-code
+
+      - name: format diff
+        run: |
+          moon fmt
+          git diff --exit-code

@@ -1,5 +1,7 @@
 # slog
 
+[![Coverage Status](https://coveralls.io/repos/github/kkkiio/slog.mbt/badge.svg?branch=main)](https://coveralls.io/github/kkkiio/slog.mbt?branch=main)
+
 `KKKIIO/slog` is a structured logging library for MoonBit: leveled, category-filtered JSON or text logs that run on every backend — native, wasm, wasm-gc, and js.
 
 ## Quick Start
@@ -63,7 +65,6 @@ test {
 - [ ] File output handler
 - [ ] File rotation
 - [ ] Child loggers with pre-bound attributes (`logger.with_attrs(...)`)
-- [ ] Async / batched writer
 
 ## Caveats
 
