@@ -283,3 +283,66 @@ pub fn trace(
 ) -> Unit {
   global_logger.emit(Trace, message, category?, attrs?, source=loc)
 }
+
+///|
+/// A level-and-category-bound emitter returned by `Logger::emitter` when the
+/// log site is enabled.
+///
+/// The captured source location is where `emitter` was called, so emitters
+/// are meant to be used near their creation site rather than stored or
+/// passed across functions.
+pub struct Emitter {
+  logger : Logger
+  level : Level
+  category : String?
+  source : SourceLoc?
+}
+
+///|
+/// Emit the entry without re-checking the level: the enabled check already
+/// happened when the emitter was created.
+pub fn Emitter::log(self : Emitter, message : String, attrs? : Json) -> Unit {
+  self.logger.emit(
+    self.level,
+    message,
+    category?=self.category,
+    attrs?,
+    source?=self.source,
+  )
+}
+
+///|
+/// Return an emitter for `level` and `category` if the log site is enabled,
+/// or `None` when it is disabled.
+///
+/// Use it to guard expensive attribute construction at high-frequency
+/// callsites without repeating the level and category at the emit call:
+///
+/// ```mbt check
+/// test {
+///   if @slog.emitter(@slog.Debug, category="app.db") is Some(em) {
+///     em.log("query plan", attrs=({ "plan": "nested loop" } : Json))
+///   }
+/// }
+/// ```
+#callsite(autofill(loc))
+pub fn Logger::emitter(
+  self : Logger,
+  level : Level,
+  category? : String,
+  loc~ : SourceLoc,
+) -> Emitter? {
+  if self.is_level_enabled(level, category?) {
+    Some(Emitter::{ logger: self, level, category, source: Some(loc), })
+  } else {
+    None
+  }
+}
+
+///|
+/// Return an emitter for `level` and `category` with the global logger if
+/// the log site is enabled.
+#callsite(autofill(loc))
+pub fn emitter(level : Level, category? : String, loc~ : SourceLoc) -> Emitter? {
+  global_logger.emitter(level, category?, loc~)
+}

@@ -17,7 +17,11 @@ test {
 {"timestamp":"2026-12-07T10:00:00Z","level":"INFO","message":"server started","category":"app","port":8080}
 ```
 
-Entries go to stderr as JSON lines by default. Levels: `Error Warn Info Debug Trace`. Category overrides fall back hierarchically (`app.db.query` → `app.db` → `app` → root) and are configured without touching code:
+Entries go to stderr as JSON lines by default. 
+
+## Configuration
+
+Category overrides fall back hierarchically (`app.db.query` -> `app.db` -> `app` -> root) and are configured without touching code:
 
 ```sh
 MOON_SLOG='warn,app.db=debug,app.db.query=trace'
@@ -47,8 +51,8 @@ fn expensive_attrs() -> Json {
 
 ///|
 test {
-  if @slog.is_level_enabled(@slog.Debug, category="app.db") {
-    @slog.debug("query plan", category="app.db", attrs=expensive_attrs())
+  if @slog.emitter(@slog.Debug, category="app.db") is Some(em) {
+    em.log("query plan", attrs=expensive_attrs())
   }
 }
 ```
@@ -60,6 +64,7 @@ test {
 - [x] stderr / stdout handlers, JSONL and text formats
 - [x] `Multi` fan-out handler
 - [x] `Logger` instances + global root logger
+- [x] Zero-cost disabled log sites via `Emitter`
 - [x] Source location capture
 - [x] All backends: native, wasm, wasm-gc, js
 - [ ] File output handler

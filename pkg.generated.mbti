@@ -13,6 +13,9 @@ import {
 pub fn debug(String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
 
 #callsite(autofill(loc))
+pub fn emitter(Level, category? : String, loc~ : SourceLoc) -> Emitter?
+
+#callsite(autofill(loc))
 pub fn error(String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
 
 pub fn global() -> Logger
@@ -47,6 +50,14 @@ type Config
 pub fn Config::Config(level? : Level) -> Self
 pub fn Config::from_env(env? : String, level? : Level) -> Self raise ConfigError
 pub fn Config::set_category_level(Self, String, Level) -> Unit raise ConfigError
+
+pub struct Emitter {
+  logger : Logger
+  level : Level
+  category : String?
+  source : SourceLoc?
+}
+pub fn Emitter::log(Self, String, attrs? : @json.Json) -> Unit
 
 pub struct Entry {
   level : Level
@@ -83,6 +94,8 @@ type Logger
 pub fn[H : Handler] Logger::Logger(H, level? : Level, config? : Config) -> Self
 #callsite(autofill(loc))
 pub fn Logger::debug(Self, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+#callsite(autofill(loc))
+pub fn Logger::emitter(Self, Level, category? : String, loc~ : SourceLoc) -> Emitter?
 #callsite(autofill(loc))
 pub fn Logger::error(Self, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
 #callsite(autofill(loc))

@@ -188,3 +188,37 @@ test "text format contains level message and attrs" {
   assert_true(text.contains("message=slow query"))
   assert_true(text.contains("ms=900"))
 }
+
+///|
+test "emitter is None when the level is disabled" {
+  let (logger, _) = memory_logger()
+  assert_true(logger.emitter(@slog.Debug) is None)
+  assert_true(logger.emitter(@slog.Info) is Some(_))
+}
+
+///|
+test "emitter emits with bound level category and attrs" {
+  let (logger, handler) = memory_logger(level=Debug)
+  guard logger.emitter(@slog.Debug, category="app.db") is Some(em) else {
+    fail("expected emitter")
+  }
+  em.log("query plan", attrs=({ "ms": 3 } : Json))
+  em.log("query plan again")
+  assert_eq(handler.entries.length(), 2)
+  let entry = handler.entries[0]
+  assert_eq(entry.level, @slog.Debug)
+  assert_eq(entry.category, Some("app.db"))
+  assert_eq(entry.message, "query plan")
+  assert_eq(entry.attrs.get("ms"), Some(Json::number(3)))
+  assert_true(entry.source is Some(_))
+}
+
+///|
+test "emitter respects category overrides" {
+  let config = @slog.Config(level=@slog.Warn)
+  try! config.set_category_level("app.db", @slog.Debug)
+  let handler = MemoryHandler::{ entries: [], }
+  let logger = @slog.Logger(handler, config~)
+  assert_true(logger.emitter(@slog.Debug, category="app.db.pool") is Some(_))
+  assert_true(logger.emitter(@slog.Info, category="app.http") is None)
+}
