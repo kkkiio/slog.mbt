@@ -1,0 +1,5 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/env",
+  "moonbitlang/x/time",
+}

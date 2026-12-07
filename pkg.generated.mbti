@@ -1,0 +1,120 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "KKKIIO/slog"
+
+import {
+  "moonbitlang/core/builtin",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/x/time",
+}
+
+// Values
+#callsite(autofill(loc))
+pub fn debug(String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn error(String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+
+pub fn global() -> Logger
+
+#callsite(autofill(loc))
+pub fn info(String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+
+pub fn is_level_enabled(Level, category? : String) -> Bool
+
+#callsite(autofill(loc))
+pub fn log(Level, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn trace(String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn warn(String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+
+// Errors
+pub(all) suberror ConfigError {
+  InvalidCategory(String)
+  InvalidDirective(String)
+  InvalidLevel(String)
+}
+
+pub(all) suberror MultiError {
+  MultiError(Array[Error])
+}
+
+// Types and methods
+type Config
+pub fn Config::Config(level? : Level) -> Self
+pub fn Config::from_env(env? : String, level? : Level) -> Self raise ConfigError
+pub fn Config::set_category_level(Self, String, Level) -> Unit raise ConfigError
+
+pub struct Entry {
+  level : Level
+  category : String?
+  message : String
+  timestamp : @time.ZonedDateTime
+  source : SourceLoc?
+  attrs : Map[String, @json.Json]
+}
+pub fn Entry::output(Self, &@builtin.Logger) -> Unit
+pub fn Entry::to_json(Self) -> @json.Json
+pub fn Entry::to_string(Self) -> String
+pub impl Show for Entry
+pub impl @json.ToJson for Entry
+
+pub(all) enum Format {
+  Text
+  Jsonl
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum Level {
+  Error
+  Warn
+  Info
+  Debug
+  Trace
+}
+pub fn Level::output(Self, &@builtin.Logger) -> Unit
+pub fn Level::to_string(Self) -> String
+pub impl Show for Level
+
+type Logger
+pub fn[H : Handler] Logger::Logger(H, level? : Level, config? : Config) -> Self
+#callsite(autofill(loc))
+pub fn Logger::debug(Self, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+#callsite(autofill(loc))
+pub fn Logger::error(Self, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+#callsite(autofill(loc))
+pub fn Logger::info(Self, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+pub fn Logger::is_level_enabled(Self, Level, category? : String) -> Bool
+#callsite(autofill(loc))
+pub fn Logger::log(Self, Level, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+pub fn Logger::set_config(Self, Config) -> Unit
+pub fn[H : Handler] Logger::set_handler(Self, H) -> Unit
+pub fn Logger::set_level(Self, Level) -> Unit
+#callsite(autofill(loc))
+pub fn Logger::trace(Self, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+#callsite(autofill(loc))
+pub fn Logger::warn(Self, String, category? : String, attrs? : @json.Json, loc~ : SourceLoc) -> Unit
+
+pub(all) struct Multi(Array[&Handler])
+pub fn Multi::handle(Self, Entry) -> Unit raise
+pub impl Handler for Multi
+
+type Stderr
+pub fn Stderr::Stderr(format? : Format) -> Self
+pub fn Stderr::handle(Self, Entry) -> Unit raise
+pub impl Handler for Stderr
+
+type Stdout
+pub fn Stdout::Stdout(format? : Format) -> Self
+pub fn Stdout::handle(Self, Entry) -> Unit raise
+pub impl Handler for Stdout
+
+// Type aliases
+
+// Traits
+pub(open) trait Handler {
+  fn handle(Self, Entry) -> Unit raise
+}
