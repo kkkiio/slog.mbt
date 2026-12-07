@@ -1,6 +1,6 @@
 # slog
 
-`KKKIIO/slog` 是 MoonBit 的结构化日志库：级别 + 层级 category 过滤 + 可插拔 Handler，核心零 IO、全 target 可编译。
+`KKKIIO/slog` is a structured logging library for MoonBit: leveled, category-filtered JSON or text logs that run on every backend — native, wasm, wasm-gc, and js.
 
 ## Quick Start
 
@@ -11,7 +11,7 @@ test {
 }
 ```
 
-输出默认走 stderr 的 JSONL（一条一行），`attrs` 的对象条目被提升到顶层：
+By default entries go to stderr as JSON lines, with `attrs` object entries hoisted to the top level:
 
 ```json
 {"timestamp":"2026-12-07T10:00:00Z","level":"INFO","message":"server started","category":"app","port":8080}
@@ -19,20 +19,20 @@ test {
 
 ## Levels and categories
 
-级别从简到繁：`Error Warn Info Debug Trace`（无 fatal——启动期配置错误应该直接崩溃，见 Go slog / Rust tracing 惯例）。`level <= effective` 才发射。
+Levels, from most severe to most verbose: `Error Warn Info Debug Trace`. An entry is emitted when its level is at or above the effective level.
 
-category 是调用点的点分标签，按最长前缀回落查表：`app.db.query` → `app.db` → `app` → 根级别。环境变量配置：
+`category` is a dotted tag attached to each callsite. Overrides fall back hierarchically — `app.db.query` falls back to `app.db`, then `app`, then the root level — so you can quiet a noisy subsystem or light up a single one without touching code:
 
 ```sh
 MOON_SLOG=debug
 MOON_SLOG='warn,app.db=debug,app.db.query=trace'
 ```
 
-`global()` root logger 启动时自动读 `MOON_SLOG`（解析失败回落 `Info`）。
+The `global()` root logger reads `MOON_SLOG` at startup and falls back to `Info` on invalid input.
 
 ## Loggers and handlers
 
-顶层函数（`@slog.info(...)` 等）走 `global()`；需要独立输出目的地或测试隔离时构造实例：
+Top-level functions (`@slog.info(...)` etc.) write through `global()`. Construct your own instance when you need a separate destination or test isolation:
 
 ```mbt check
 ///|
@@ -42,12 +42,11 @@ test {
 }
 ```
 
-内置 handler：`Stderr`（默认）、`Stdout`、`Multi`（扇出），均可选 `format~` 为 `Jsonl` 或 `Text`。
-实现 `@slog.Handler` trait 即可自定义 sink；logger 调用是 best-effort 的，handler 错误不会传播到应用代码。
+Built-in handlers: `Stderr` (the default), `Stdout`, and `Multi` for fan-out — each with `format~` set to `Jsonl` or `Text`. Implement the `@slog.Handler` trait for custom sinks; logging calls are best-effort and never raise into your application code.
 
-## Guards for hot paths
+## Guarding hot paths
 
-`attrs` 是 eager 求值的。高频调用点（如每次连接借还）用 `is_level_enabled` 守卫：
+`attrs` is evaluated eagerly. Guard expensive attribute construction at high-frequency callsites with `is_level_enabled`:
 
 ```mbt check
 ///|
@@ -63,8 +62,9 @@ test {
 }
 ```
 
-## Targets
+## Supported targets
 
-核心（`Entry`/`Level`/`Config`/过滤）无 IO，native / wasm / wasm-gc / js 全 target 编译。
-`Stderr`/`Stdout` 基于编译器 intrinsic，全平台可用；注意 wasm-gc 上 stderr 会退化到 stdout。
-wasm/wasm-gc 上 `@env` 的配置读取依赖宿主实现 `__moonbit_fs_unstable` import（moonrun/Node 胶水提供）；浏览器宿主下 `Config::from_env` 不可用，应程序化构造 `Config`。
+All MoonBit backends: **native, wasm, wasm-gc, and js**. Two environment caveats:
+
+- On wasm-gc, stderr output falls back to stdout (a toolchain limitation).
+- On wasm/wasm-gc, reading `MOON_SLOG` requires a host that implements the standard MoonBit FFI imports (provided by `moonrun` and Node.js glue). In browser hosts, build `Config` programmatically instead of using `Config::from_env`.
